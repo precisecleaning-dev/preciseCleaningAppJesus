@@ -52,6 +52,8 @@ export const colors = {
     orb: 'rgba(255, 255, 255, 0.09)',
     orbFaint: 'rgba(255, 255, 255, 0.08)',
     onBrandDot: 'rgba(255, 255, 255, 0.85)',
+    cameraBackground: palette.black,
+    cameraPanel: 'rgba(0, 0, 0, 0.55)',
 };
 
 export const projectColors = {

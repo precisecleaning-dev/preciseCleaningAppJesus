@@ -5,4 +5,5 @@ import { initializeApp } from 'firebase-admin/app';
 
 initializeApp();
 
+export { notifyonjobwrite } from './jobTriggers';
 export { notifyontaskwrite } from './taskTriggers';

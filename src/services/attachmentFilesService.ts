@@ -1,7 +1,8 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import type { PhotoConfig } from '../types';
+import type { FileAttachment, PhotoConfig } from '../types';
+import { MAX_ATTACHMENT_BYTES } from '../utils/fileSize';
 import { makeId } from '../utils/ids';
 import type { PreparedAttachmentFile } from './attachmentsService';
 import { compressPhoto, discard } from './photoService';
@@ -98,3 +99,49 @@ export const prepareAttachmentFile = async (picked: PickedAttachmentFile): Promi
 export const discardPreparedFile = (file: ReadyAttachmentFile) => {
     if (file.isTemporaryCopy) discard(new File(file.localUri));
 };
+
+export interface UploadProgress {
+    fileName: string;
+    position: number;
+    total: number;
+    progress: number;
+}
+
+export interface UploadSummary {
+    uploaded: FileAttachment[];
+    failedNames: string[];
+}
+
+/** Stores one prepared file somewhere (a task, a house note…) and returns its attachment. */
+export type UploadPreparedFile = (file: PreparedAttachmentFile, onProgress: (progress: number) => void) => Promise<FileAttachment>;
+
+/** Prepares (compresses images), checks the 25 MB limit and uploads one file. Null when it was skipped or failed. */
+const uploadOneFile = (picked: PickedAttachmentFile, upload: UploadPreparedFile, onProgress: (progress: number) => void): Promise<FileAttachment | null> =>
+    prepareAttachmentFile(picked).then((prepared) => {
+        if (prepared.size > MAX_ATTACHMENT_BYTES) {
+            discardPreparedFile(prepared);
+            return null;
+        }
+        return upload(prepared, onProgress)
+            .then((attachment) => {
+                discardPreparedFile(prepared);
+                return attachment;
+            })
+            .catch((error: unknown) => {
+                discardPreparedFile(prepared);
+                console.error('Attachment upload failed:', error);
+                return null;
+            });
+    });
+
+/** Uploads the files one after another, reporting the progress of each. A file that fails doesn't stop the others. */
+export const uploadPickedFiles = (files: PickedAttachmentFile[], upload: UploadPreparedFile, onFileProgress: (progress: UploadProgress) => void): Promise<UploadSummary> =>
+    files.reduce<Promise<UploadSummary>>(
+        (previous, file, index) =>
+            previous.then((summary) =>
+                uploadOneFile(file, upload, (progress) => onFileProgress({ fileName: file.name, position: index + 1, total: files.length, progress })).then((attachment) =>
+                    attachment ? { ...summary, uploaded: [...summary.uploaded, attachment] } : { ...summary, failedNames: [...summary.failedNames, file.name] },
+                ),
+            ),
+        Promise.resolve({ uploaded: [], failedNames: [] }),
+    );

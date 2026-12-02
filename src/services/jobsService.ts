@@ -83,6 +83,11 @@ export const applyEmployeeNote = (propertyId: string, entry: NoteHistoryEntry): 
         );
         if (isDuplicate) return null;
         const before = String(data.employeeNote || '').trim();
+        // A message with only files keeps the note text as it was (same as the web).
+        if (!entry.text) {
+            transaction.update(propertyReference(propertyId), { notesHistory: arrayUnion(entry) });
+            return { before, after: before };
+        }
         const after = before ? `${before}\n${entry.text}` : entry.text;
         transaction.update(propertyReference(propertyId), { employeeNote: after, notesHistory: arrayUnion(entry) });
         return { before, after };

@@ -1,55 +1,77 @@
 {
-    "expo": {
-        "name": "Precise Cleaning",
-        "slug": "precise-crew",
-        "scheme": "precisecrew",
-        "version": "1.0.0",
-        "orientation": "portrait",
-        "icon": "./assets/icon.png",
-        "userInterfaceStyle": "light",
-        "ios": {
-            "bundleIdentifier": "com.precisecleaningtx.crew",
-            "supportsTablet": false,
-            "infoPlist": {
-                "NSCameraUsageDescription": "Precise Cleaning uses the camera to take Before/After photos of each house.",
-                "NSPhotoLibraryUsageDescription": "Precise Cleaning needs access to your photos to upload Before/After photos of each house.",
-                "ITSAppUsesNonExemptEncryption": false
-            }
-        },
-        "android": {
-            "package": "com.precisecleaningtx.crew",
-            "adaptiveIcon": {
-                "backgroundColor": "#ffffff",
-                "foregroundImage": "./assets/android-icon-foreground.png",
-                "backgroundImage": "./assets/android-icon-background.png",
-                "monochromeImage": "./assets/android-icon-monochrome.png"
-            },
-            "permissions": ["android.permission.CAMERA"],
-            "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.RECORD_AUDIO"],
-            "predictiveBackGestureEnabled": false
-        },
-        "plugins": [
-            [
-                "expo-image-picker",
-                {
-                    "cameraPermission": "Precise Cleaning uses the camera to take Before/After photos of each house.",
-                    "photosPermission": "Precise Cleaning needs access to your photos to upload Before/After photos of each house.",
-                    "microphonePermission": false
-                }
-            ],
-            [
-                "expo-splash-screen",
-                {
-                    "backgroundColor": "#1570EF",
-                    "image": "./assets/logo-mark-white.png",
-                    "imageWidth": 120
-                }
-            ],
-            "expo-font",
-            "@react-native-community/datetimepicker"
-        ],
-        "experiments": {
-            "reactCompiler": true
+  "expo": {
+    "name": "Precise Cleaning",
+    "slug": "precise-crew",
+    "scheme": "precisecrew",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.precisecleaningtx.crew",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Precise Cleaning uses the camera to take Before/After photos of each house.",
+        "NSPhotoLibraryUsageDescription": "Precise Cleaning needs access to your photos to upload Before/After photos of each house.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "appleTeamId": "CV564HJYB6"
+    },
+    "android": {
+      "package": "com.precisecleaningtx.crew",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Precise Cleaning uses the camera to take Before/After photos of each house.",
+          "photosPermission": "Precise Cleaning needs access to your photos to upload Before/After photos of each house.",
+          "microphonePermission": false
         }
-    }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Precise Cleaning uses the camera to take Before/After photos of each house.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1570EF",
+          "image": "./assets/logo-mark-white.png",
+          "imageWidth": 120
+        }
+      ],
+      "expo-font",
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f88e3b76-c836-4ea0-af29-7d6b7f7fc851"
+      }
+    },
+    "owner": "precise-cleaning-account"
+  }
 }

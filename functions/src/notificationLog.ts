@@ -4,7 +4,7 @@ import type { EmailContent } from './emails';
 import { sendEmail } from './mailer';
 import type { Recipient } from './recipients';
 
-export type NotificationKind = 'task_assigned' | 'project_assigned' | 'approval_requested' | 'approval_decided';
+export type NotificationKind = 'task_assigned' | 'project_assigned' | 'approval_requested' | 'approval_decided' | 'job_finished';
 
 export interface NotificationRequest {
     /** Fixed per event and person: a retried event finds it and does not send twice. */
@@ -14,6 +14,7 @@ export interface NotificationRequest {
     email: EmailContent;
     taskId?: string;
     projectId?: string;
+    propertyId?: string;
 }
 
 const NOTIFICATIONS_COLLECTION = 'task_notifications';
@@ -30,13 +31,14 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
  * Records the notification in task_notifications and sends it, once. The record is the history of what
  * was sent (state SENT / ERROR with the reason), so a failure is visible without opening the logs.
  */
-export const deliverOnce = async ({ notificationId, kind, recipient, email, taskId, projectId }: NotificationRequest): Promise<void> => {
+export const deliverOnce = async ({ notificationId, kind, recipient, email, taskId, projectId, propertyId }: NotificationRequest): Promise<void> => {
     const record = getFirestore().collection(NOTIFICATIONS_COLLECTION).doc(notificationId);
     try {
         await record.create({
             kind,
             taskId: taskId ?? null,
             projectId: projectId ?? null,
+            propertyId: propertyId ?? null,
             recipientUserId: recipient.userId,
             to: recipient.email,
             subject: email.subject,

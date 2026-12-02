@@ -1,3 +1,5 @@
+import type { FileAttachment } from './index';
+
 export type YmdDate = string;
 export type IsoDateTime = string;
 
@@ -25,13 +27,7 @@ export interface UserTaskApproval {
     note: string;
 }
 
-export interface TaskAttachment {
-    name: string;
-    url: string;
-    path: string;
-    type: string;
-    size: number;
-}
+export type TaskAttachment = FileAttachment;
 
 export interface TaskComment {
     userId: string;

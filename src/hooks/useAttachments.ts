@@ -1,55 +1,20 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { fmt, t } from '../constants/strings';
-import { discardPreparedFile, pickAttachmentFiles, prepareAttachmentFile, type AttachmentSource, type PickedAttachmentFile } from '../services/attachmentFilesService';
+import {
+    pickAttachmentFiles,
+    uploadPickedFiles,
+    type AttachmentSource,
+    type PickedAttachmentFile,
+    type UploadProgress,
+    type UploadSummary,
+} from '../services/attachmentFilesService';
 import { removeAttachment, uploadAttachment } from '../services/attachmentsService';
 import type { AttachmentOwner } from '../utils/attachmentPaths';
 import type { TaskAttachment } from '../types/tasks';
 import { confirmAction } from '../utils/confirm';
 import { errorCode } from '../utils/ids';
-import { MAX_ATTACHMENT_BYTES } from '../utils/fileSize';
 import { useGuardedWrite } from './useGuardedWrite';
-
-export interface UploadProgress {
-    fileName: string;
-    position: number;
-    total: number;
-    progress: number;
-}
-
-interface UploadSummary {
-    uploaded: TaskAttachment[];
-    failedNames: string[];
-}
-
-const uploadOneFile = (owner: AttachmentOwner, picked: PickedAttachmentFile, onProgress: (progress: number) => void): Promise<TaskAttachment | null> =>
-    prepareAttachmentFile(picked).then((prepared) => {
-        if (prepared.size > MAX_ATTACHMENT_BYTES) {
-            discardPreparedFile(prepared);
-            return null;
-        }
-        return uploadAttachment(owner, prepared, onProgress)
-            .then((attachment) => {
-                discardPreparedFile(prepared);
-                return attachment;
-            })
-            .catch((error: unknown) => {
-                discardPreparedFile(prepared);
-                console.error('Attachment upload failed:', error);
-                return null;
-            });
-    });
-
-const uploadSequentially = (owner: AttachmentOwner, files: PickedAttachmentFile[], onFileProgress: (progress: UploadProgress) => void): Promise<UploadSummary> =>
-    files.reduce<Promise<UploadSummary>>(
-        (previous, file, index) =>
-            previous.then((summary) =>
-                uploadOneFile(owner, file, (progress) => onFileProgress({ fileName: file.name, position: index + 1, total: files.length, progress })).then((attachment) =>
-                    attachment ? { ...summary, uploaded: [...summary.uploaded, attachment] } : { ...summary, failedNames: [...summary.failedNames, file.name] },
-                ),
-            ),
-        Promise.resolve({ uploaded: [], failedNames: [] }),
-    );
 
 export const useAttachments = () => {
     const { warnIfOffline } = useGuardedWrite(t.attachmentsOffline);
@@ -74,7 +39,7 @@ export const useAttachments = () => {
         if (files.length === 0) return Promise.resolve({ uploaded: [], failedNames: [] });
         if (warnIfOffline()) return Promise.resolve({ uploaded: [], failedNames: files.map((file) => file.name) });
         setUploadProgress({ fileName: files[0].name, position: 1, total: files.length, progress: 0 });
-        return uploadSequentially(owner, files, setUploadProgress).then((summary) => {
+        return uploadPickedFiles(files, (prepared, onProgress) => uploadAttachment(owner, prepared, onProgress), setUploadProgress).then((summary) => {
             setUploadProgress(null);
             if (summary.failedNames.length > 0) Alert.alert(t.attachmentsUploadFailedTitle, fmt(t.attachmentsUploadFailedBody, { names: summary.failedNames.join('\n') }));
             return summary;

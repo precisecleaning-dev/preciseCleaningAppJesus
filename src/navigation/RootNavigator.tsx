@@ -25,6 +25,7 @@ import PayrollScreen from '../screens/PayrollScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ProjectDetailScreen from '../screens/ProjectDetailScreen';
 import ProjectFormScreen from '../screens/ProjectFormScreen';
+import PhotoCaptureScreen from '../screens/PhotoCaptureScreen';
 import TaskDetailScreen from '../screens/TaskDetailScreen';
 import TaskFormScreen from '../screens/TaskFormScreen';
 import TasksScreen from '../screens/TasksScreen';
@@ -95,6 +96,7 @@ export default function RootNavigator({ onboarded, finishOnboarding }: { onboard
                                         <Stack.Screen name="TaskForm" component={TaskFormScreen} />
                                         <Stack.Screen name="ProjectDetail" component={ProjectDetailScreen} />
                                         <Stack.Screen name="ProjectForm" component={ProjectFormScreen} />
+                                        <Stack.Screen name="PhotoCapture" component={PhotoCaptureScreen} options={{ contentStyle: { backgroundColor: colors.cameraBackground } }} />
                                     </Stack.Navigator>
                                 </NavigationContainer>
                                 <OfflineBanner />

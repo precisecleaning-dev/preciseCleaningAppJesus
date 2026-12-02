@@ -32,12 +32,29 @@ export interface SystemUser {
     teamId?: string;
 }
 
+/** A file stored in Firebase Storage and linked from a document (house notes and tasks). Same object as the web. */
+export interface FileAttachment {
+    name: string;
+    url: string;
+    /** Storage path, used to delete the file. */
+    path: string;
+    /** MIME type. */
+    type: string;
+    /** Bytes (after compression for images). */
+    size: number;
+}
+
 export interface NoteHistoryEntry {
     field: 'note' | 'officeNote' | 'employeeNote';
+    /** Empty when the message only carries files. */
     text: string;
     user: string;
     at: string;
     action: 'created' | 'edited';
+    attachments?: FileAttachment[];
+    /** Written by the web when someone corrects a note. */
+    editedAt?: string;
+    editedBy?: string;
 }
 
 export interface Property {

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react-native';
 import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import EmployeeNoteThread from '../components/EmployeeNoteThread';
 import NoteThread from '../components/NoteThread';
 import PhotoSection from '../components/PhotoSection';
 import ScreenTopBar from '../components/ScreenTopBar';
@@ -56,7 +57,7 @@ export default function JobDetailScreen({ route, navigation }: Props) {
     const { getJob, clientName, serviceName, statusOf, logLabel } = useJobs();
     const { teams, priorities } = useCatalogs();
     const { pendingFor } = usePhotoQueue();
-    const { mark, addNote, pendingNotes, withPendingMarks } = useOutbox();
+    const { mark, withPendingMarks } = useOutbox();
     const keyboardOpen = useKeyboardVisible();
 
     const storedJob = getJob(route.params.jobId);
@@ -241,16 +242,7 @@ export default function JobDetailScreen({ route, navigation }: Props) {
                                     />
                                 )}
                                 {isElementVisible('employeeNote') && (
-                                    <NoteThread
-                                        title={t.employeeNote}
-                                        field="employeeNote"
-                                        legacyText={job.employeeNote || ''}
-                                        history={job.notesHistory || []}
-                                        pending={pendingNotes(job.id)}
-                                        myEmail={user.email}
-                                        canWrite={!isFieldReadOnly('employeeNote')}
-                                        onSend={(text) => addNote(job.id, text, label)}
-                                    />
+                                    <EmployeeNoteThread job={job} clientName={client} label={label} myEmail={user.email} canWrite={!isFieldReadOnly('employeeNote')} />
                                 )}
                             </Card>
                         )}

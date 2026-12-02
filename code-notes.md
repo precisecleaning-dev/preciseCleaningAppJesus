@@ -1,5 +1,76 @@
 # code-notes.md — decisiones y pendientes (app móvil)
 
+## 2026-12-01 · Imágenes y archivos en la nota del empleado (Employee's Note)
+
+- **Antes:** la nota del empleado en un Job solo admitía texto.
+- **Ahora:** dos botones con ícono junto al campo de la nota: **imágenes** (pregunta *Take photo* con la cámara del
+  sistema o *Choose from library*, varias) y **archivos** (`expo-document-picker`, cualquier tipo). Máximo 10 por nota y
+  25 MB por archivo. Se ven como miniaturas o filas en el hilo; tocar abre la imagen (`PhotoViewer`) o el archivo.
+- **Mismo formato que la web** (que ya mostraba adjuntos en las notas): la entrada de `notesHistory` lleva
+  `attachments: [{ name, url, path, type, size }]`; Storage `{Cliente}/NoteFiles/{dirección}_{marca única}.{ext}`;
+  imágenes comprimidas a 1920 px / 0.85 / ≤ 1 MB (`prepareAttachmentFile`). Si solo hay archivos, `text` va vacío y
+  `employeeNote` no cambia (`applyEmployeeNote`).
+- **Se guardan solo si la nota se publica:** al tocar Send se suben todos y después se escribe la entrada. Si un archivo
+  falla o la escritura falla, se borran de Storage los que alcanzaron a subir y el cuadro se conserva para reintentar.
+- **Decisión de Antonio:** una nota con archivos **necesita señal** (sin señal avisa y no borra nada). Las notas de solo
+  texto siguen por la cola sin señal (`OutboxContext`), sin cambios.
+- Refactor pequeño para reutilizar: `AttachmentList` y `UploadProgressRow` salieron de `AttachmentsSection` (Tareas se
+  ve igual); la subida en orden es `uploadPickedFiles` (`attachmentFilesService`); `sanitizeForPath` y
+  `uniqueFileName` pasaron a `src/utils/storagePaths.ts` (las rutas de fotos no cambian). `TaskAttachment` es ahora
+  alias de `FileAttachment` (mismo objeto).
+- **Bug corregido (ya existía, también en Tareas):** la ✕ del visor de fotos (`PhotoViewer`) quedaba bajo la barra de
+  estado de iOS y no respondía: dentro de un `Modal` la zona segura medía 0. Ahora el modal lleva su propio
+  `SafeAreaProvider`, igual que `OptionPicker`. Visto en el simulador (iPhone Air, iOS 26.2).
+- **Probar en teléfono** (toca datos reales): texto + fotos de galería y cámara + PDF; solo archivos; quitar uno antes
+  de enviar; modo avión con archivos (avisa) y sin archivos (cola). Revisar en la web que se ven.
+- **Pendiente / riesgos:**
+  - Las Storage Rules de producción no están en el repo: si no permiten `{Cliente}/NoteFiles` al rol del empleado, la
+    subida falla con `storage/unauthorized` (la web ya sube ahí).
+  - Un aviso de "nota nueva" de otra persona que solo trae archivos muestra el texto de `note` de la casa
+    (`notificationDiff` no sabe de adjuntos). Menor.
+  - Si el empleado sale de la pantalla sin enviar, las copias que dejó el selector quedan en la caché de la app (el
+    sistema la limpia); nada se sube.
+
+## 2026-11-26 · Varias fotos seguidas con la cámara (Before / After)
+
+- **Antes:** el botón Camera abría la cámara del sistema (`launchCameraAsync`), que entrega una foto por vez.
+- **Ahora:** `PhotoCaptureScreen` (ruta `PhotoCapture`, recibe el mismo `PhotoTarget` que la cola) con `expo-camera`
+  (`~57.0.6`, viene en Expo Go). Se toman varias fotos seguidas, se ven en miniaturas, se pueden quitar, y **Done** las
+  manda todas a `enqueue` (decisión de Antonio: se agregan al terminar, no una por una). La Galería no cambia.
+  - Disparador bloqueado mientras guarda la foto anterior (ref en `usePhotoCapture`: dos toques no hacen dos tomas).
+  - Calidad completa al tomar; la cola comprime una sola vez y borra el temporal (`discardPickerCopy`: la cámara guarda
+    en la caché de la app). Máximo 30 por tanda, igual que la Galería.
+  - Salir con fotos tomadas (✕, gesto o atrás de Android) pide confirmar y borra los temporales (`usePreventRemove`).
+  - Flash Off / Auto / On. Sin animación de obturador (regla "sin animaciones"): la respuesta es háptico + miniatura.
+  - Orientación: `responsiveOrientationWhenOrientationLocked` (solo iOS) para fotos horizontales con la app en
+    vertical. **En Android probar** que una foto con el teléfono horizontal salga bien orientada.
+  - Permisos: sin micrófono en iOS ni `RECORD_AUDIO` en Android (verificado con `expo config --type introspect`).
+- Parches de SDK 57 aplicados (`expo` 57.0.34 y otros). `expo-doctor`: 21/21.
+- **No funciona en simulador** (lo dice la documentación de `expo-camera`): probar en teléfono, primero con Expo Go.
+  Para TestFlight / Google Play hace falta un build nuevo.
+
+## 2026-11-26 · Correo a los Admin al completar un Job
+
+- **Antes:** nadie recibía correo al terminar un Job (ni app, ni web, ni funciones; ninguna escuchaba `properties`).
+- **Ahora:** `notifyonjobwrite` (codebase `mobile`) se dispara con cualquier escritura en `properties` y solo actúa
+  cuando `employeeFinishedAt` pasa de vacío a tener fecha. Sirve igual si el Job se termina desde el teléfono o desde
+  la web. Deshacer y volver a terminar manda otro correo.
+- **Decisiones de Antonio:** un correo por Job al momento (no resumen diario) y a **todos** los Admin, incluido quien
+  lo marcó. Admin = rol llamado "Admin" (sin importar mayúsculas); usuarios `Inactive` o sin email válido no reciben.
+- **Contenido (en inglés):** cliente, dirección, fecha programada, quién lo completó, hora de inicio y de fin, tiempo
+  en la casa, cantidad de fotos, la **nota más reciente del empleado** (de `notesHistory`, o la última línea de
+  `employeeNote`; máx. 500 caracteres) y **hasta 3 fotos After en miniatura** (solo enlaces `https`). Sin botón a la
+  web por ahora (decisión de Antonio). Ojo: las miniaturas son enlaces de Storage con token; quien tenga el correo
+  puede abrirlas.
+- Cliente: por id del documento, id viejo (`customers.id`) o el texto tal cual, como `customersService` de la app.
+  Horas en hora de Texas (`America/Chicago`), no UTC.
+- **Probado:** 18 pruebas unitarias y escenario en emuladores (`demo-precise`, SMTP falso): terminar → 2 correos
+  (2 Admin activos, incluido el que marcó); agregar foto → nada; deshacer → nada; volver a terminar → 2 correos.
+  Admin inactivo y Employee no reciben. **No probado en producción.**
+- **Costo:** la función corre en cada escritura de una casa (fotos, notas, calendario) y sale de inmediato si no se
+  terminó; con el volumen actual el costo es mínimo.
+- **Pendiente:** desplegar (`firebase deploy --only functions:mobile`, Antonio) y probar con una casa de prueba.
+
 ## 2026-11-04 · Preparación para App Store y Google Play
 
 - **Hecho:**
@@ -19,6 +90,15 @@
     TestFlight (builds vencen a los 90 días; solo para pruebas).
   - **Android:** canal de prueba cerrada de Play Console con la lista de correos de los empleados (o un grupo de
     Google). Alternativa: APK directo (sin actualizaciones automáticas).
+- **Aviso de Apple (build 1.0.0 (3), 26/11/2026):** desde **abril de 2027** App Store Connect solo acepta apps
+  compiladas con el SDK de iOS 27 (Xcode 27). Antes de esa fecha: actualizar a la versión de Expo SDK compatible con
+  Xcode 27, probar y recompilar con EAS. Hoy no bloquea nada.
+  - **Comprobado el 01/12/2026:** compilada en la Mac con Xcode 27.2 (`npx expo run:ios --device`), la app **se cierra
+    al abrir** en un iPhone con iOS 27.2 (`EXC_BREAKPOINT` en `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`).
+    iOS 27 exige el ciclo de vida por escenas (`UISceneDelegate`) a las apps compiladas con su SDK, y la plantilla
+    nativa de Expo SDK 57 no lo trae (la de **SDK 58** sí: `SceneDelegate: ExpoAppSceneDelegate` +
+    `UIApplicationSceneManifest`). Los builds de EAS (Xcode anterior) funcionan. Hasta actualizar a SDK 58: probar con
+    Expo Go o con builds de EAS, no con `expo run:ios` en esta Mac. No editar `ios/` a mano.
 - **Pendiente:** `eas init` (falta `projectId`), cuentas de las tiendas, política de privacidad y URL de soporte,
   formularios de privacidad, capturas de iPhone 6.9" y de teléfono Android, cuenta de prueba para revisores,
   Security Rules, pruebas en teléfono. Xcode 26.4 solo si se compila iOS en local (EAS compila en la nube).

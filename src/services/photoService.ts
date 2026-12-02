@@ -3,32 +3,10 @@ import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipula
 import * as ImagePicker from 'expo-image-picker';
 import type { PhotoConfig, PhotoKind } from '../types';
 import { compressionSettingsOf, lowerQuality, MIN_QUALITY, smallerLongestSide } from '../utils/photoCompression';
+import { photoStoragePath } from '../utils/storagePaths';
 import { uploadToStorage } from './storageService';
 
 const MAX_LIBRARY_SELECTION = 30;
-
-const sanitizeForPath = (text: string): string =>
-    (text || '')
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .replace(/[^a-zA-Z0-9\s_-]/g, '')
-        .trim()
-        .replace(/\s+/g, '_')
-        .substring(0, 80) || 'unknown';
-
-let uploadSequence = 0;
-const uniqueFileName = (prefix: string): string => {
-    uploadSequence += 1;
-    const sequence = String(uploadSequence % 100000).padStart(5, '0');
-    const random = Math.random().toString(36).slice(2, 8);
-    return `${prefix}_${Date.now()}_${sequence}0_${random}.jpg`;
-};
-
-// Contract with the web: {Client}/BeforePhotos|AfterPhotos/{address}_{unique}.jpg
-const storagePathFor = (clientName: string, address: string, kind: PhotoKind): string => {
-    const folder = kind === 'before' ? 'BeforePhotos' : 'AfterPhotos';
-    return `${sanitizeForPath(clientName)}/${folder}/${uniqueFileName(sanitizeForPath(address))}`;
-};
 
 export const discard = (file: File): void => {
     try {
@@ -49,12 +27,8 @@ export type PickResult = { photoUris: string[] } | { denied: true };
 
 const photoUrisOf = (result: ImagePicker.ImagePickerResult): string[] => (result.canceled ? [] : result.assets.map((asset) => asset.uri));
 
-export const pickPhotos = async (source: PhotoSource): Promise<PickResult> => {
-    if (source === 'camera') {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) return { denied: true };
-        return { photoUris: photoUrisOf(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })) };
-    }
+/** Gallery only: the camera is the in-app PhotoCaptureScreen (several photos in a row). */
+export const pickLibraryPhotos = async (): Promise<PickResult> => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) return { denied: true };
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: MAX_LIBRARY_SELECTION, quality: 1 });
@@ -133,7 +107,7 @@ interface PhotoUpload {
 
 /** Uploads the file to Storage and returns its download URL. Linking it to the house is a separate step. */
 export const uploadPhotoFile = ({ clientName, address, kind, fileUri }: PhotoUpload, onProgress: (progress: number) => void): Promise<string> =>
-    uploadToStorage(fileUri, storagePathFor(clientName, address, kind), { contentType: 'image/jpeg', onProgress });
+    uploadToStorage(fileUri, photoStoragePath(clientName, address, kind), { contentType: 'image/jpeg', onProgress });
 
 export type UploadErrorKind = 'network' | 'permanent' | 'retry';
 

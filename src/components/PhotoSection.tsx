@@ -6,7 +6,10 @@ import { fmt, t } from '../constants/strings';
 import { useCatalogs } from '../context/CatalogsContext';
 import { usePhotoQueue, type QueuedPhoto } from '../context/PhotoQueueContext';
 import { useSession } from '../context/SessionContext';
-import { pickPhotos, type PhotoSource } from '../services/photoService';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParams } from '../navigation/types';
+import { pickLibraryPhotos, type PhotoSource } from '../services/photoService';
 import { accents, colors } from '../theme/tokens';
 import type { PhotoKind } from '../types';
 import { errorCode } from '../utils/ids';
@@ -60,6 +63,7 @@ const ADD_TILE_LOOK: Record<PhotoSource, AddTileLook> = {
 const PhotoSection = ({ kind, urls, propertyId, clientName, address, label, canAdd }: Props) => {
     const { photoConfig } = useCatalogs();
     const { isElementVisible, isFieldReadOnly } = useSession();
+    const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
     const { pendingFor, enqueue, current, localUri, needsManualRetry, retryAll } = usePhotoQueue();
     const [isAdding, setAdding] = useState(false);
     const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -101,10 +105,14 @@ const PhotoSection = ({ kind, urls, propertyId, clientName, address, label, canA
     };
 
     const handleAddPress = async (source: PhotoSource) => {
+        if (source === 'camera') {
+            navigation.navigate('PhotoCapture', { propertyId, clientName, address, label, kind });
+            return;
+        }
         try {
-            const result = await pickPhotos(source);
+            const result = await pickLibraryPhotos();
             if ('denied' in result) {
-                Alert.alert(t.error, source === 'camera' ? t.cameraDenied : t.galleryDenied);
+                Alert.alert(t.error, t.galleryDenied);
                 return;
             }
             if (result.photoUris.length === 0) return;

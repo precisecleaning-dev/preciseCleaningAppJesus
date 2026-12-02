@@ -101,11 +101,16 @@ mala práctica, señálala y propón la corrección; no la repliques.
   `CardSkeletonList`), `ProgressRing`, `EmptyState`, `Illustration`. En `src/components/`:
   `OptionPicker` (lista con búsqueda, selección simple o múltiple), `DueDateField` (con o sin hora),
   `TaskStateView` (estados de tareas y proyectos), `TaskCard`, `ProjectCard`, `ProjectsList`,
-  `MessageThread` (hilo de mensajes con campo para escribir: notas de casas y comentarios de tareas),
+  `MessageThread` (hilo de mensajes con campo para escribir: notas de casas y comentarios de tareas; adjuntos
+  opcionales con `composerAttachments`), `EmployeeNoteThread` (nota del empleado con imágenes y archivos; hook
+  `useNoteComposer`, servicio `noteFilesService`), `AttachmentList` (miniaturas + filas de archivo, `compact` en
+  burbujas), `UploadProgressRow`,
   `TaskApprovalCard` (visto bueno de una tarea) y `ApproverField` (elegir quién aprueba; hook `useApprovers`),
   `AttachmentsSection` (ver, subir y quitar adjuntos; hook `useAttachments`, servicio genérico
   `attachmentsService`; solo tareas: los proyectos no llevan adjuntos). Toda subida a Storage pasa por
-  `src/services/storageService.ts`.
+  `src/services/storageService.ts`; las rutas compartidas con la web, por `src/utils/storagePaths.ts`.
+  Fotos de casas con la cámara: pantalla `PhotoCaptureScreen` (cámara propia con `expo-camera`: varias fotos seguidas,
+  miniaturas, Done las manda a la cola) y hook `usePhotoCapture`; la Galería sigue con `pickLibraryPhotos`.
   Hook `useKeyboardVisible` para ocultar barras fijas mientras se escribe.
 - Las vistas se escriben con las primitivas del sistema de diseño, no con piezas básicas de
   React Native:
@@ -233,7 +238,7 @@ colección `user_access` que proponía la web no existe y no se usa.
 | Casas asignadas     | `properties` donde `assignedWorkers` contiene el id del usuario **o** `teamId` = su equipo                                                                                                                                                                                      | Web                  |
 | Start / Finish      | `employeeStartedAt/By/ById`, `employeeFinishedAt/By/ById` (ISO, nombre completo, id)                                                                                                                                                                                            | Móvil y web          |
 | Fotos               | Storage `{Cliente}/BeforePhotos\|AfterPhotos/{dirección}_{marca única}.jpg`; URL agregada con `arrayUnion` a `beforePhotos` / `afterPhotos`                                                                                                                                     | Móvil y web          |
-| Notas               | `employeeNote` (texto concatenado con `\n`) + entrada en `notesHistory` `{field, text, user: email, at, action}`                                                                                                                                                                | Móvil y web          |
+| Notas               | `employeeNote` (texto concatenado con `\n`) + entrada en `notesHistory` `{field, text, user: email, at, action, attachments?}`; adjuntos `{name, url, path, type, size}` en Storage `{Cliente}/NoteFiles/{dirección}_{marca única}.{ext}`; solo archivos → `text` vacío y `employeeNote` sin cambio | Móvil y web          |
 | Payroll             | `payroll` filtrado por `employeeId`; total = `totalAmount` o `base + extra − discount`                                                                                                                                                                                          | Web (móvil solo lee) |
 | Bitácora            | `activity_logs`; `detail` termina en `"(app móvil)"` — no cambiar sin confirmar con la web                                                                                                                                                                                      | Ambas                |
 
@@ -279,6 +284,11 @@ Finish exige Start + ≥1 foto Before y ≥1 After; solo quien marcó o un admin
   `functions/src/taskEvents.ts` (a quién avisar) y `functions/src/emails.ts` (plantillas en inglés, todo lo de
   Firestore escapado). Cada aviso se registra en `task_notifications` con id fijo por evento y persona:
   un reintento no duplica el correo, y el estado (`SENT` / `ERROR` + motivo) queda visible.
+- **Job completado:** `notifyonjobwrite` (`properties/{propertyId}`) avisa a **todos los usuarios con rol "Admin"**
+  (incluido quien lo marcó) cuando `employeeFinishedAt` pasa de vacío a tener fecha. El rol se reconoce **por
+  nombre** (`isAdminRole`, `functions/src/jobEvents.ts`): es la audiencia que pidió el dueño, una excepción a "sin
+  roles por nombre"; si renombran el rol en la web, no salen correos (queda un aviso en los logs). Horas en
+  `America/Chicago`. Registro en `task_notifications` con `kind: 'job_finished'` y `propertyId`.
 - SMTP con `nodemailer` y **secretos propios** en Secret Manager: `CREW_SMTP_HOST`, `CREW_SMTP_PORT`,
   `CREW_SMTP_USER`, `CREW_SMTP_PASS`, `CREW_SMTP_FROM`. **No** se usan ni se modifican los `SMTP_*` de la web.
   **Nunca** credenciales en el repo; `functions/.secret.local` (solo emulador) está en `.gitignore`.
@@ -292,7 +302,8 @@ Finish exige Start + ≥1 foto Before y ≥1 After; solo quien marcó o un admin
 
 - **Solo iPhone** (`supportsTablet: false`) y vertical. Splash solo en el plugin `expo-splash-screen` (el `splash`
   de primer nivel ya no es válido en SDK 57).
-- **Permisos mínimos:** cámara y fotos con su texto en inglés; `microphonePermission: false` en `expo-image-picker`
+- **Permisos mínimos:** cámara y fotos con su texto en inglés; `microphonePermission: false` en `expo-image-picker` y en
+  `expo-camera` (este también con `recordAudioAndroid: false` y `barcodeScannerEnabled: false`),
   y `android.blockedPermissions` (`SYSTEM_ALERT_WINDOW`, `WRITE_EXTERNAL_STORAGE`, `RECORD_AUDIO`). Una librería
   nueva puede agregar permisos: revisar con `npx expo config --type introspect` antes de cada versión.
 - Gráficas de las fichas (no entran en la app) en `store/`: ícono 512 y destacada 1024×500 de Google Play, ícono
