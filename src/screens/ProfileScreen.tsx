@@ -1,7 +1,9 @@
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Camera, CircleCheckBig, CloudCheck, CloudUpload, House, LogOut, RefreshCw, type LucideIcon } from 'lucide-react-native';
+import { Camera, CircleCheckBig, CloudCheck, CloudUpload, House, LogOut, RefreshCw, UserX, type LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import DeleteAccountModal from '../components/DeleteAccountModal';
 import StatusScrim from '../components/StatusScrim';
 import AppText from '../components/ui/AppText';
 import Button from '../components/ui/Button';
@@ -14,26 +16,31 @@ import { useJobs } from '../context/JobsContext';
 import { useOutbox } from '../context/OutboxContext';
 import { usePhotoQueue } from '../context/PhotoQueueContext';
 import { useCurrentUser, useSession } from '../context/SessionContext';
-import { colors, gradients, type AccentName } from '../theme/tokens';
+import { accents, colors, gradients, type AccentName } from '../theme/tokens';
 import { workStateOf } from '../utils/jobState';
 import { initialsOf } from '../utils/ids';
 import { findRelation } from '../utils/relations';
 import { styles } from './ProfileScreen.styles';
 import { fmt, t } from '../constants/strings';
 
-function Stat({ icon, accent, value, label }: { icon: LucideIcon; accent: AccentName; value: number; label: string }) {
-    return (
-        <View style={styles.stat}>
-            <IconBubble icon={icon} accent={accent} size="sm" />
-            <AppText style={styles.statValue}>{value}</AppText>
-            <AppText variant="caption" tone="muted">
-                {label}
-            </AppText>
-        </View>
-    );
+interface StatProps {
+    icon: LucideIcon;
+    accent: AccentName;
+    value: number;
+    label: string;
 }
 
-export default function ProfileScreen() {
+const Stat = ({ icon, accent, value, label }: StatProps) => (
+    <View style={styles.stat}>
+        <IconBubble icon={icon} accent={accent} size="sm" />
+        <AppText style={styles.statValue}>{value}</AppText>
+        <AppText variant="caption" tone="muted">
+            {label}
+        </AppText>
+    </View>
+);
+
+const ProfileScreen = () => {
     const user = useCurrentUser();
     const { role, signOut } = useSession();
     const { teams } = useCatalogs();
@@ -41,9 +48,10 @@ export default function ProfileScreen() {
     const { queue, retryAll, current } = usePhotoQueue();
     const { pendingCount } = useOutbox();
     const team = findRelation(teams, user.teamId);
-    const failed = queue.filter((q) => q.blocked || q.attempts > 0);
-    const done = jobs.filter((j) => workStateOf(j) === 'finished').length;
-    const photos = jobs.reduce((s, j) => s + (j.beforePhotos?.length || 0) + (j.afterPhotos?.length || 0), 0);
+    const [isDeleteAccountVisible, setDeleteAccountVisible] = useState(false);
+    const failedPhotos = queue.filter((queuedPhoto) => queuedPhoto.blocked || queuedPhoto.attempts > 0);
+    const finishedJobCount = jobs.filter((job) => workStateOf(job) === 'finished').length;
+    const photoCount = jobs.reduce((total, job) => total + (job.beforePhotos?.length || 0) + (job.afterPhotos?.length || 0), 0);
     const synced = queue.length === 0 && pendingCount === 0;
     const initials = initialsOf(user);
 
@@ -81,9 +89,9 @@ export default function ProfileScreen() {
                 <Card isRaised style={[styles.card, styles.statsCard]}>
                     <Stat icon={House} accent="sky" value={jobs.length} label={t.statJobs} />
                     <View style={styles.vr} />
-                    <Stat icon={CircleCheckBig} accent="mint" value={done} label={t.statDone} />
+                    <Stat icon={CircleCheckBig} accent="mint" value={finishedJobCount} label={t.statDone} />
                     <View style={styles.vr} />
-                    <Stat icon={Camera} accent="amber" value={photos} label={t.statPhotosUp} />
+                    <Stat icon={Camera} accent="amber" value={photoCount} label={t.statPhotosUp} />
                 </Card>
 
                 <Card style={styles.card}>
@@ -104,12 +112,12 @@ export default function ProfileScreen() {
                                 </AppText>
                             )}
                             {pendingCount > 0 && <AppText variant="body">{fmt(t.pendingChanges, { n: pendingCount })}</AppText>}
-                            {failed.slice(0, 3).map((q) => (
-                                <AppText key={q.id} variant="caption" tone="danger" numberOfLines={1}>
-                                    {q.label} · {q.lastError}
+                            {failedPhotos.slice(0, 3).map((queuedPhoto) => (
+                                <AppText key={queuedPhoto.id} variant="caption" tone="danger" numberOfLines={1}>
+                                    {queuedPhoto.label} · {queuedPhoto.lastError}
                                 </AppText>
                             ))}
-                            {failed.length > 0 && (
+                            {failedPhotos.length > 0 && (
                                 <Button variant="soft" size="sm" label={t.retryNow} onPress={retryAll} icon={<RefreshCw size={16} color={colors.primaryDark} />} />
                             )}
                         </View>
@@ -118,11 +126,15 @@ export default function ProfileScreen() {
 
                 <View style={styles.signOut}>
                     <Button variant="outline" label={t.signOut} onPress={signOut} icon={<LogOut size={18} color={colors.primary} />} />
+                    <Button variant="ghost" label={t.deleteAccount} onPress={() => setDeleteAccountVisible(true)} icon={<UserX size={18} color={accents.coral.ink} />} />
                     <AppText variant="caption" tone="soft" center>
                         {t.appName} · {fmt(t.version, { v: Constants.expoConfig?.version || '' })}
                     </AppText>
                 </View>
             </ScrollView>
+            <DeleteAccountModal isVisible={isDeleteAccountVisible} onClose={() => setDeleteAccountVisible(false)} />
         </View>
     );
-}
+};
+
+export default ProfileScreen;

@@ -1,12 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { colors, gradients } from '../../theme/tokens';
+import { accents, colors, gradients } from '../../theme/tokens';
 import AppText from './AppText';
 import { styles } from './Button.styles';
 import Touchable from './Touchable';
 
-type FlatVariant = 'outline' | 'ghost' | 'soft';
+/** `danger`: destructive action (delete), in coral. */
+type FlatVariant = 'outline' | 'ghost' | 'soft' | 'danger';
 
 interface Props {
     label: string;
@@ -20,9 +21,11 @@ interface Props {
 
 export default function Button({ label, onPress, variant = 'brand', icon, disabled, loading, size = 'md' }: Props) {
     const filled = variant === 'brand' || variant === 'success';
+    const flatSpinnerColor = variant === 'danger' ? accents.coral.ink : colors.primary;
+    const spinnerColor = filled ? colors.white : flatSpinnerColor;
     const content = (
         <View style={[styles.inner, styles[size]]}>
-            {loading ? <ActivityIndicator color={filled ? colors.white : colors.primary} /> : icon}
+            {loading ? <ActivityIndicator color={spinnerColor} /> : icon}
             <AppText variant={size === 'sm' ? 'caption' : 'title'} style={filled ? styles.labelFilled : styles[`label_${variant}`]}>
                 {label}
             </AppText>

@@ -424,6 +424,17 @@ export const t = {
     n_paid: 'You got paid!',
     n_paid_b: '{amount} was marked as paid.',
 
+    deleteAccount: 'Delete my account',
+    deleteAccountWarning: "This permanently deletes your account. It can't be undone.",
+    deleteAccountSignedOut: "You will be signed out and won't be able to sign in again.",
+    deleteAccountContactRemoved: 'Your email and phone numbers are removed.',
+    deleteAccountHistoryKept: 'Your name stays on the work and payroll records of the jobs you did: the company must keep those records.',
+    deleteAccountTypeEmail: 'Type your email ({email}) to confirm.',
+    deleteAccountEmailField: 'Your email, to confirm deleting the account',
+    deleteAccountOffline: "You're offline. Connect to the internet to delete your account.",
+    deleteAccountSessionExpired: 'Your session expired. Sign in again and retry.',
+    deleteAccountError: 'Could not delete the account. Check your connection and try again.',
+
     cancel: 'Cancel',
     close: 'Close',
     confirm: 'Confirm',

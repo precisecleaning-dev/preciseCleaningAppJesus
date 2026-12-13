@@ -12,9 +12,11 @@ export const styles = StyleSheet.create({
     outline: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border },
     ghost: { backgroundColor: 'transparent' },
     soft: { backgroundColor: accents.brand.soft },
+    danger: { backgroundColor: accents.coral.soft },
     disabled: { opacity: 0.45 },
     labelFilled: { color: colors.white },
     label_outline: { color: colors.primary },
     label_ghost: { color: colors.primary },
     label_soft: { color: accents.brand.ink },
+    label_danger: { color: accents.coral.ink },
 });

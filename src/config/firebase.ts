@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, getReactNativePersistence, initializeAuth, type Auth } from 'firebase/auth';
 import { getFirestore, initializeFirestore, memoryLocalCache, type Firestore } from 'firebase/firestore';
+import { getFunctions } from 'firebase/functions';
 import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
@@ -26,3 +27,6 @@ export const db: Firestore = isFirstInit
     : getFirestore(app);
 
 export const storage = getStorage(app);
+
+/** Cloud Functions callable (region of the web app's functions). */
+export const functions = getFunctions(app, 'us-central1');

@@ -511,6 +511,14 @@
   Security Rules) y así EAS Build no depende de un `.env` que git ignora.
 - Formato con Prettier (`.prettierrc`).
 
+- Borrar mi cuenta (12/2026; lo exigen App Store y Google Play): botón "Delete my account" en My profile, bajo
+  Sign out → `DeleteAccountModal` (hay que escribir el email de la cuenta) → `accountService.deleteMyAccount`, que
+  llama a la Cloud Function `deletemyaccount`. Esa función NO está en este repo: vive en el de la app web
+  (`functions/src/deleteAccount.ts`, región us-central1) y la usan las dos apps. Deja el usuario Inactive y sin
+  email ni teléfonos, borra su inicio de sesión y conserva su nombre en el historial de trabajo y nómina (registros
+  de la empresa; el modal lo avisa). Necesita conexión; al terminar se cierra la sesión. Sin la función desplegada,
+  el botón muestra "Could not delete the account". `Button` ganó la variante `danger`.
+
 ### Pendientes (preguntar antes)
 - `react-native-gesture-handler` ya no se usa (solo servía para deslizar el aviso). Quitarlo de
   `package.json` cuando el dueño lo apruebe.
